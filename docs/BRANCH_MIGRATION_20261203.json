@@ -1,0 +1,311 @@
+{
+  "schema": "pma-branch-migration-v1",
+  "date": "2026-12-03",
+  "timezone": "Asia/Seoul",
+  "repository": "mywayDev-git/Personal-Memory-Agent",
+  "tracking_issue": 13,
+  "original_pr": 11,
+  "successor_pr": 14,
+  "before_branch_count": 42,
+  "after_branch_count": 14,
+  "annotated_archive_tag_count": 42,
+  "application_code_changed": false,
+  "existing_commits_rewritten": false,
+  "note": "main may advance through documentation-only PRs; other retained branch heads are unchanged. Commit SHAs and tags capture pre-organization versions.",
+  "branches": [
+    {
+      "old": "3-ai-1차-로컬-llm-모델-테스트-및-평가",
+      "sha": "58cadea75aa2865cd9058f9839343a9d84430e29",
+      "next": null,
+      "tag": "archive/2026-12-03/local-model-evaluation",
+      "action": "archive-retire"
+    },
+    {
+      "old": "4-ai-구조-검증-실패-원인-분석",
+      "sha": "9f726eb632833e324dff6136a4aedaa595ebf6d6",
+      "next": null,
+      "tag": "archive/2026-12-03/structured-output-analysis",
+      "action": "archive-retire"
+    },
+    {
+      "old": "7-ai-메모리-유닛-추출-불완전-문제-해결",
+      "sha": "8a118fb5bdb8401672567167ef7a94628fc8ca28",
+      "next": null,
+      "tag": "archive/2026-12-03/memory-unit-extraction-fix",
+      "action": "archive-retire"
+    },
+    {
+      "old": "8-feature/model-memory-extract",
+      "sha": "f6de2b2cc2251f537eee61883ceaa28c1da6db42",
+      "next": "feat/memory-extraction-pipeline",
+      "tag": "archive/2026-12-03/memory-extraction-pipeline",
+      "action": "rename"
+    },
+    {
+      "old": "9-upload-test",
+      "sha": "ea3e30a7e1afb53ebf2e12a8dfc01a5db54418ca",
+      "next": "chore/upload-test",
+      "tag": "archive/2026-12-03/upload-test",
+      "action": "rename"
+    },
+    {
+      "old": "backup/current-work",
+      "sha": "d3aa4839c393e0d17487df630c00be2cc561a009",
+      "next": "backup/initial-worktree",
+      "tag": "archive/2026-12-03/initial-worktree",
+      "action": "rename"
+    },
+    {
+      "old": "codex/answer-validation-checkpoint-20261014",
+      "sha": "dfe4e7692801c32f226a00edaf644a7788d3c966",
+      "next": null,
+      "tag": "archive/2026-12-03/answer-validation-checkpoint",
+      "action": "archive-retire"
+    },
+    {
+      "old": "codex/backup-feature-split-20261019",
+      "sha": "26f274f3e9ba5d96b2de724d8913a78d92e3f2ff",
+      "next": "backup/before-feature-split",
+      "tag": "archive/2026-12-03/before-feature-split",
+      "action": "rename"
+    },
+    {
+      "old": "codex/backup-latency-compact-identifiers-20261022",
+      "sha": "6632ef52faeaf4c71c84debec233d0ddc040def5",
+      "next": "backup/compact-identifiers",
+      "tag": "archive/2026-12-03/compact-identifiers-backup",
+      "action": "rename"
+    },
+    {
+      "old": "codex/backup-latency-ten-second-20261022",
+      "sha": "9080119d30b0bb032d7667f0cb0ca5d59502e571",
+      "next": "backup/ten-second-response",
+      "tag": "archive/2026-12-03/ten-second-response-backup",
+      "action": "rename"
+    },
+    {
+      "old": "codex/chat-memory-integration",
+      "sha": "e6cdb1cc88d0dd809e92a2356d1f7311b82206b5",
+      "next": null,
+      "tag": "archive/2026-12-03/memory-chat-integration",
+      "action": "archive-retire"
+    },
+    {
+      "old": "codex/checkpoint-memory-chat-20261018",
+      "sha": "4befcf9b0d7cb91054deeda61096b0e6c9239524",
+      "next": null,
+      "tag": "archive/2026-12-03/memory-chat-checkpoint",
+      "action": "archive-retire"
+    },
+    {
+      "old": "codex/cpu-gpu-performance",
+      "sha": "0c342def68c3150a1393fd72bb4d5202dca77285",
+      "next": null,
+      "tag": "archive/2026-12-03/cpu-gpu-performance",
+      "action": "archive-retire"
+    },
+    {
+      "old": "codex/database-performance",
+      "sha": "71fcab63fdd75aaff8999e4ca64e30d29252aeea",
+      "next": null,
+      "tag": "archive/2026-12-03/database-performance",
+      "action": "archive-retire"
+    },
+    {
+      "old": "codex/diagnostics-with-1017-test-env",
+      "sha": "71b5c8b27280d0a080bd1bf97b1b136e97f3e636",
+      "next": null,
+      "tag": "archive/2026-12-03/search-diagnostics-test-env",
+      "action": "archive-retire"
+    },
+    {
+      "old": "codex/event-graph-search-20261109",
+      "sha": "7bc8659a5918c56250ab7b8277740cac2981a393",
+      "next": null,
+      "tag": "archive/2026-12-03/event-graph-initial",
+      "action": "archive-retire"
+    },
+    {
+      "old": "codex/evidence-chat",
+      "sha": "9b2b99f20ae29f8576a9720bdbf76afe1a0abc26",
+      "next": null,
+      "tag": "archive/2026-12-03/evidence-chat",
+      "action": "archive-retire"
+    },
+    {
+      "old": "codex/feature-general-memory-chat",
+      "sha": "9b2b99f20ae29f8576a9720bdbf76afe1a0abc26",
+      "next": null,
+      "tag": "archive/2026-12-03/general-memory-chat",
+      "action": "archive-retire"
+    },
+    {
+      "old": "codex/figma-redesign",
+      "sha": "6b88d17e44365d4c753d17f9b3ab77d14a65beae",
+      "next": null,
+      "tag": "archive/2026-12-03/archive-design",
+      "action": "archive-retire"
+    },
+    {
+      "old": "codex/first-response-cpu-gpu",
+      "sha": "2badc76b2a1a069ae8f286a360fcc090cbf61b91",
+      "next": "exp/cpu-gpu-first-response",
+      "tag": "archive/2026-12-03/cpu-gpu-first-response",
+      "action": "rename"
+    },
+    {
+      "old": "codex/interpretation-reuse",
+      "sha": "31a249328036142c54f7443e65b20a2fe6d93ce2",
+      "next": null,
+      "tag": "archive/2026-12-03/interpretation-reuse",
+      "action": "archive-retire"
+    },
+    {
+      "old": "codex/latency-compact-identifiers",
+      "sha": "e7f39d27e3ef602483479a7c7e32795a7754c5d6",
+      "next": "exp/compact-identifiers",
+      "tag": "archive/2026-12-03/compact-identifiers",
+      "action": "rename"
+    },
+    {
+      "old": "codex/latency-ten-second",
+      "sha": "0700cd304fd91b47a4d76be74e59e3b598af5c64",
+      "next": "exp/ten-second-response",
+      "tag": "archive/2026-12-03/ten-second-response",
+      "action": "rename"
+    },
+    {
+      "old": "codex/latency-validated-drafts",
+      "sha": "fb8092d9da80f0ff909f2234fa12bb11291bf881",
+      "next": null,
+      "tag": "archive/2026-12-03/validated-drafts",
+      "action": "archive-retire"
+    },
+    {
+      "old": "codex/memory-agent-checkpoint-20261013",
+      "sha": "91c2ff7c43afa1a94fc8c654498f6808936a1f9d",
+      "next": null,
+      "tag": "archive/2026-12-03/memory-agent-checkpoint",
+      "action": "archive-retire"
+    },
+    {
+      "old": "codex/multilingual-search",
+      "sha": "5a57d390922a6e0632c647c019cbbd9035ed584c",
+      "next": null,
+      "tag": "archive/2026-12-03/multilingual-search",
+      "action": "archive-retire"
+    },
+    {
+      "old": "codex/mvp-development",
+      "sha": "1b5c0cc75728243ae510e57a102728c88edc631f",
+      "next": "integration/mvp",
+      "tag": "archive/2026-12-03/mvp",
+      "action": "rename"
+    },
+    {
+      "old": "codex/native-keyword-search",
+      "sha": "2bbabbafe948d7169be51c4d75fad1aaf156e50b",
+      "next": null,
+      "tag": "archive/2026-12-03/native-keyword-search",
+      "action": "archive-retire"
+    },
+    {
+      "old": "codex/pre-multilingual-search",
+      "sha": "71a011387b8b38701e2e4e417eee3a3060ffc58a",
+      "next": "exp/pre-multilingual-baseline",
+      "tag": "archive/2026-12-03/pre-multilingual-baseline",
+      "action": "rename"
+    },
+    {
+      "old": "codex/pre-search-diagnostics-20261017",
+      "sha": "cfc8f5233984593bf6e35efba311c73359b54b82",
+      "next": null,
+      "tag": "archive/2026-12-03/pre-search-diagnostics",
+      "action": "archive-retire"
+    },
+    {
+      "old": "codex/query-tree-experiment",
+      "sha": "77e15e1ba1812494ceb376b20abf6833add74e6a",
+      "next": null,
+      "tag": "archive/2026-12-03/query-tree",
+      "action": "archive-retire"
+    },
+    {
+      "old": "codex/response-latency",
+      "sha": "3f70a4e5e16e49d8e82ff08737b3c9b9e2c632ae",
+      "next": null,
+      "tag": "archive/2026-12-03/response-latency",
+      "action": "archive-retire"
+    },
+    {
+      "old": "codex/response-latency-recheck",
+      "sha": "8cb40f501d27c5f95884b2aa078f71f65024f305",
+      "next": null,
+      "tag": "archive/2026-12-03/response-latency-recheck",
+      "action": "archive-retire"
+    },
+    {
+      "old": "codex/search-diagnostics-v1",
+      "sha": "71b5c8b27280d0a080bd1bf97b1b136e97f3e636",
+      "next": null,
+      "tag": "archive/2026-12-03/search-diagnostics",
+      "action": "archive-retire"
+    },
+    {
+      "old": "codex/search-explanation-correction",
+      "sha": "2b095b1f22b6e71e40d4fa465f2245de1ec2605f",
+      "next": null,
+      "tag": "archive/2026-12-03/search-explanation-correction",
+      "action": "archive-retire"
+    },
+    {
+      "old": "codex/selective-memory-capture",
+      "sha": "35ca8a1b4b14c2f4ffda30280352ebf89a66aeab",
+      "next": null,
+      "tag": "archive/2026-12-03/selective-memory-capture",
+      "action": "archive-retire"
+    },
+    {
+      "old": "codex/semantic-response-latency",
+      "sha": "28d9672c8c5ac89fe4a66d083380ec29bbe402ad",
+      "next": null,
+      "tag": "archive/2026-12-03/semantic-response-latency",
+      "action": "archive-retire"
+    },
+    {
+      "old": "docs/repository-navigation-20261203",
+      "sha": "459776fa6f8f622cac0273ef7310b8e4ef2c6056",
+      "next": null,
+      "tag": "archive/2026-12-03/repository-navigation",
+      "action": "archive-retire"
+    },
+    {
+      "old": "feature/ai/1-memory-extraction",
+      "sha": "d9f634d3617a9054b1a5ec29bbb87b2db6255bf0",
+      "next": "feat/memory-extraction-baseline",
+      "tag": "archive/2026-12-03/memory-extraction-baseline",
+      "action": "rename"
+    },
+    {
+      "old": "feature/event-graph-search",
+      "sha": "ff1794d7cff2a08bf6387c271b4803a36ad5c027",
+      "next": null,
+      "tag": "archive/2026-12-03/event-graph-import",
+      "action": "archive-retire"
+    },
+    {
+      "old": "main",
+      "sha": "bd415d39287167e2db27ba1a58746a06b8b0cde7",
+      "next": "main",
+      "tag": "archive/2026-12-03/main",
+      "action": "keep"
+    },
+    {
+      "old": "twins1909/event-graph-model-comparison-20261109",
+      "sha": "9f4c246e5db23257bf87571894256d29a0e4c9f3",
+      "next": "demo/plant-thought",
+      "tag": "archive/2026-12-03/plant-thought-demo",
+      "action": "rename"
+    }
+  ]
+}
