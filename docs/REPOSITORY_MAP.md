@@ -1,5 +1,33 @@
 # 저장소 지도와 브랜치 목록
 
+## 현재 브랜치: 14개
+
+2026-12-03 이슈 #13에서 이름을 표준화하고 28개 중간·중복·완료 브랜치를 정리했습니다. 정리 전 42개 head는 보존 태그로 남겼습니다. main은 문서 반영으로 전진할 수 있고, 아래 다른 개발 브랜치의 커밋은 동일합니다.
+
+| 현재 브랜치 | 이전 이름 | 이름 변경 당시 head |
+| --- | --- | --- |
+| `feat/memory-extraction-pipeline` | `8-feature/model-memory-extract` | [`f6de2b2`](https://github.com/mywayDev-git/Personal-Memory-Agent/commit/f6de2b2cc2251f537eee61883ceaa28c1da6db42) |
+| `chore/upload-test` | `9-upload-test` | [`ea3e30a`](https://github.com/mywayDev-git/Personal-Memory-Agent/commit/ea3e30a7e1afb53ebf2e12a8dfc01a5db54418ca) |
+| `backup/initial-worktree` | `backup/current-work` | [`d3aa483`](https://github.com/mywayDev-git/Personal-Memory-Agent/commit/d3aa4839c393e0d17487df630c00be2cc561a009) |
+| `backup/before-feature-split` | `codex/backup-feature-split-20261019` | [`26f274f`](https://github.com/mywayDev-git/Personal-Memory-Agent/commit/26f274f3e9ba5d96b2de724d8913a78d92e3f2ff) |
+| `backup/compact-identifiers` | `codex/backup-latency-compact-identifiers-20261022` | [`6632ef5`](https://github.com/mywayDev-git/Personal-Memory-Agent/commit/6632ef52faeaf4c71c84debec233d0ddc040def5) |
+| `backup/ten-second-response` | `codex/backup-latency-ten-second-20261022` | [`9080119`](https://github.com/mywayDev-git/Personal-Memory-Agent/commit/9080119d30b0bb032d7667f0cb0ca5d59502e571) |
+| `exp/cpu-gpu-first-response` | `codex/first-response-cpu-gpu` | [`2badc76`](https://github.com/mywayDev-git/Personal-Memory-Agent/commit/2badc76b2a1a069ae8f286a360fcc090cbf61b91) |
+| `exp/compact-identifiers` | `codex/latency-compact-identifiers` | [`e7f39d2`](https://github.com/mywayDev-git/Personal-Memory-Agent/commit/e7f39d27e3ef602483479a7c7e32795a7754c5d6) |
+| `exp/ten-second-response` | `codex/latency-ten-second` | [`0700cd3`](https://github.com/mywayDev-git/Personal-Memory-Agent/commit/0700cd304fd91b47a4d76be74e59e3b598af5c64) |
+| `integration/mvp` | `codex/mvp-development` | [`1b5c0cc`](https://github.com/mywayDev-git/Personal-Memory-Agent/commit/1b5c0cc75728243ae510e57a102728c88edc631f) |
+| `exp/pre-multilingual-baseline` | `codex/pre-multilingual-search` | [`71a0113`](https://github.com/mywayDev-git/Personal-Memory-Agent/commit/71a011387b8b38701e2e4e417eee3a3060ffc58a) |
+| `feat/memory-extraction-baseline` | `feature/ai/1-memory-extraction` | [`d9f634d`](https://github.com/mywayDev-git/Personal-Memory-Agent/commit/d9f634d3617a9054b1a5ec29bbb87b2db6255bf0) |
+| `main` | `main` | [`bd415d3`](https://github.com/mywayDev-git/Personal-Memory-Agent/commit/bd415d39287167e2db27ba1a58746a06b8b0cde7) |
+| `demo/plant-thought` | `twins1909/event-graph-model-comparison-20261109` | [`9f4c246`](https://github.com/mywayDev-git/Personal-Memory-Agent/commit/9f4c246e5db23257bf87571894256d29a0e4c9f3) |
+
+전체 42개 대응표와 태그 링크는 [이름 변경 기록](BRANCH_MIGRATION.md)에 있습니다. MVP 검토는 [초안 PR #14](https://github.com/mywayDev-git/Personal-Memory-Agent/pull/14)에서 이어갑니다.
+
+## 이전 안내 작성 당시의 이력
+
+아래는 PR #12를 작성하던 시점의 원래 브랜치 이름과 고정 커밋 목록입니다. 과거 이름과 계보를 보존하기 위해 표를 유지합니다. 현재 접근에는 위 이름 또는 보존 태그를 사용하세요.
+
+
 확인일: 2026-12-03 / Asia/Seoul. 이 문서는 GitHub 정리 직전의 원격 브랜치 41개와 커밋 위치를 기록합니다. 이후 관리 문서용 작업 브랜치는 아래 과거 목록에 포함하지 않습니다. 표의 커밋 링크는 확인 당시 버전으로 고정되어 있고 브랜치는 나중에 전진할 수 있습니다. main은 이번 문서 정리로 아래 초기 위치에서 전진할 수 있습니다.
 
 ## 주요 개발 계보
@@ -35,7 +63,7 @@ flowchart TD
 | 4aa943e | 검색 방식 연결·기록 변경 시 색인 |
 | 1b5c0cc | 문맥 기반 초안·대화 복구 |
 
-기존 커밋 순서와 제목을 요약한 것입니다. 새 검증 결과나 기능별 승인 기록이 아닙니다. 통합 검토는 [PR #11](https://github.com/mywayDev-git/Personal-Memory-Agent/pull/11)에서 진행합니다.
+기존 커밋 순서와 제목을 요약한 것입니다. 새 검증 결과나 기능별 승인 기록이 아닙니다. 통합 검토는 [PR #14](https://github.com/mywayDev-git/Personal-Memory-Agent/pull/14)에서 진행합니다.
 
 ## 정리 전 원격 브랜치 41개
 
@@ -69,7 +97,7 @@ flowchart TD
 | `codex/latency-validated-drafts` | [`fb8092d`](https://github.com/mywayDev-git/Personal-Memory-Agent/commit/fb8092d9da80f0ff909f2234fa12bb11291bf881) | 2026-10-21 | 성능 개발·실험 · 채택 여부 별도 검토 |
 | `codex/memory-agent-checkpoint-20261013` | [`91c2ff7`](https://github.com/mywayDev-git/Personal-Memory-Agent/commit/91c2ff7c43afa1a94fc8c654498f6808936a1f9d) | 2026-10-13 | 백업·체크포인트 · 기록 보존 |
 | `codex/multilingual-search` | [`5a57d39`](https://github.com/mywayDev-git/Personal-Memory-Agent/commit/5a57d390922a6e0632c647c019cbbd9035ed584c) | 2026-10-20 | 검색·대화·UI 개발 · 기록 보존 |
-| `codex/mvp-development` | [`1b5c0cc`](https://github.com/mywayDev-git/Personal-Memory-Agent/commit/1b5c0cc75728243ae510e57a102728c88edc631f) | 2026-11-20 | MVP 통합 검토 · PR #11 |
+| `codex/mvp-development` | [`1b5c0cc`](https://github.com/mywayDev-git/Personal-Memory-Agent/commit/1b5c0cc75728243ae510e57a102728c88edc631f) | 2026-11-20 | MVP 통합 검토 · PR #14 |
 | `codex/native-keyword-search` | [`2bbabba`](https://github.com/mywayDev-git/Personal-Memory-Agent/commit/2bbabbafe948d7169be51c4d75fad1aaf156e50b) | 2026-10-19 | 성능 개발·실험 · 채택 여부 별도 검토 |
 | `codex/pre-multilingual-search` | [`71a0113`](https://github.com/mywayDev-git/Personal-Memory-Agent/commit/71a011387b8b38701e2e4e417eee3a3060ffc58a) | 2026-10-19 | 백업·체크포인트 · 기록 보존 |
 | `codex/pre-search-diagnostics-20261017` | [`cfc8f52`](https://github.com/mywayDev-git/Personal-Memory-Agent/commit/cfc8f5233984593bf6e35efba311c73359b54b82) | 2026-10-17 | 백업·체크포인트 · 기록 보존 |
@@ -91,7 +119,7 @@ flowchart TD
 - codex/search-diagnostics-v1과 codex/diagnostics-with-1017-test-env: 동일 head 71b5c8b.
 - 정리 직전 main과 codex/event-graph-search-20261109: 동일한 초기 head 7bc8659.
 
-이름의 목적·참조 관계가 다를 수 있으므로 동일 head라는 이유만으로 삭제하지 않습니다. 이번 작업에서는 기존 브랜치를 삭제·이름 변경·강제 이동하지 않습니다.
+이름의 목적·참조 관계가 다를 수 있으므로 동일 head라는 이유만으로 삭제하지 않습니다. 첫 안내 정리(PR #12)에서는 이름을 변경하지 않았습니다. 이후 승인된 이슈 #13에서 현재 이름과 보존 태그로 정리했으며, 새 대응표는 위 링크에서 확인합니다.
 
 ## 보존·통합 판단 기준
 
@@ -113,4 +141,4 @@ flowchart TD
 - [#8 Memory Unit 파이프라인](https://github.com/mywayDev-git/Personal-Memory-Agent/issues/8)
 - [#9 업로드 시험](https://github.com/mywayDev-git/Personal-Memory-Agent/issues/9)
 
-현재 완료 상태는 각 이슈 원문에서 확인합니다. 이번 관리 작업으로 기능 이슈의 상태·본문을 바꾸지 않습니다.
+현재 완료 상태는 각 이슈 원문에서 확인합니다. GitHub 안내·이름 정리는 기존 기능 이슈의 완료 상태를 바꾸지 않습니다.
