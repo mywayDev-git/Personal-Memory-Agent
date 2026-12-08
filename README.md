@@ -1,39 +1,54 @@
-# Personal Memory Agent
+# Personal Memory Agent · Plant Thought
 
-대학 캡스톤 I 프로젝트. 개인 기록을 저장하고, 대화로 기억을 찾으며, 답변의 근거를 확인하는 앱을 개발합니다.
+대학 캡스톤 I 프로젝트. 개인 기록을 날짜별로 보관하고, 자연어로 질문하면 로컬 AI가 관련 원문을 찾아 답합니다. 서재에서 답변의 근거를 다시 열어볼 수 있고, 테스트 모드에서는 같은 질문에 대화·검색 방식이 어떻게 반응하는지 비교할 수 있습니다.
 
-## 현재 개발 위치
+## Windows에서 실행하기
 
-MVP 제품 개발을 중심으로 진행하며 기존 연구·실험·시연 이력을 보존합니다. **main은 현재 저장소 안내와 관리 문서의 기준입니다. MVP 제품 코드는 아직 main에 통합하지 않았습니다.**
+저장소를 내려받은 뒤 루트 폴더에서 PowerShell을 엽니다. Node.js 24 이상이 필요합니다. 로컬 AI를 사용하려면 `C:\llama.cpp\llama-server.exe`도 준비합니다.
 
-| 찾는 내용 | 위치 |
-| --- | --- |
-| MVP 제품 개발 | [integration/mvp](https://github.com/mywayDev-git/Personal-Memory-Agent/tree/integration/mvp) |
-| MVP 실행 안내 | [MVP의 ui/README.md](https://github.com/mywayDev-git/Personal-Memory-Agent/blob/integration/mvp/ui/README.md) |
-| MVP 통합 검토 | [초안 PR #14](https://github.com/mywayDev-git/Personal-Memory-Agent/pull/14) |
-| 기존 Plant Thought 시연 앱 | [시연 브랜치의 안내](https://github.com/mywayDev-git/Personal-Memory-Agent/blob/demo/plant-thought/plant-thought/README.md) |
-| 초기 커밋부터의 개발 경로·41개 브랜치 | [저장소 지도](docs/REPOSITORY_MAP.md) |
-| 앞으로의 PR·이슈 작성 기준 | [GitHub 운영 기준](docs/WORKFLOW.md) |
-| 이번 GitHub 정리와 후속 결정 | [관리 이슈 #10](https://github.com/mywayDev-git/Personal-Memory-Agent/issues/10) |
+**1. 로컬 AI 관리 서버를 시작합니다.** 첫 번째 터미널에서 실행합니다.
 
-## 브랜치 이름 정리
+```powershell
+node server.cjs
+```
 
-현재 원격 브랜치는 **14개**입니다. 정리 전 42개 브랜치의 커밋은 설명이 있는 보존 태그 42개로 남겼습니다. 기존 코드·커밋은 동일하고, main에는 관리 문서만 반영합니다.
+처음 실행할 때는 [Memory Lab](http://127.0.0.1:4319/baseline)에서 기본 생성 모델 **Qwen3.5 4B Q4_K_M**을 선택하고 **선택 모델 준비**를 누릅니다. 다운로드가 끝나면 **모델 서버 켜기**로 준비 상태를 확인합니다. 모델 파일은 프로젝트의 `.models/`에 저장됩니다. [모델 준비와 검색 실험 안내](BASELINE.md)
 
-- [현재 이름·원래 이름·보존 위치와 로컬 갱신 안내](docs/BRANCH_MIGRATION.md)
-- [42개 원본 커밋의 기계 판독용 대응표](docs/BRANCH_MIGRATION_20261203.json)
-- [이름 변경·정리 이슈 #13](https://github.com/mywayDev-git/Personal-Memory-Agent/issues/13)
-- 기존 PR #11의 검토는 [후속 초안 PR #14](https://github.com/mywayDev-git/Personal-Memory-Agent/pull/14)에서 이어갑니다. MVP 제품 코드는 아직 병합하지 않았습니다.
+**2. 서재를 엽니다.** 같은 폴더에서 두 번째 터미널을 열고 실행합니다.
 
-## 개발 흐름을 읽는 방법
+```powershell
+$env:UI_PORT = '4331'
+node ui/connected.cjs
+```
 
-- 10월의 기억 추출·검색·답변·성능 실험, 11월의 시연 앱, 이후 MVP는 여러 커밋 계보로 나뉘어 있습니다.
-- MVP와 시연 앱의 Git 공통 조상은 초기 커밋입니다. 시연 기능이 MVP에 모두 들어 있다고 가정하지 않습니다.
-- 브랜치 이름이나 최신 날짜만으로 기능의 완성도·실험 채택·병합 여부를 판단하지 않습니다.
-- 기존 이슈의 미완료 항목과 실패 사례는 해당 기록에 남깁니다. 문서 정리를 기능 검증 통과로 표시하지 않습니다.
+브라우저에서 [내 서재](http://127.0.0.1:4331/)를 엽니다. 기록 작성·조회·백업은 모델이 꺼져 있어도 사용할 수 있습니다. 관리 서버가 켜져 있고 준비한 모델이 꺼진 경우에는 서재의 로컬 AI 연결 상태를 열고 **다시 연결**을 누릅니다.
 
-## 검증과 보존
+| 주소 | 실행 방법 | 용도 |
+| --- | --- | --- |
+| [서재 · 4331](http://127.0.0.1:4331/) | 위 2단계 | 실제 기록 저장과 AI 대화 |
+| [Memory Lab · 4319](http://127.0.0.1:4319/baseline) | `node server.cjs` | 모델 준비, 검색·답변 실험 |
+| [화면 미리보기 · 4330](http://127.0.0.1:4330/) | 새 터미널에서 `.\start-ui.ps1` | 모델과 개인 자료함 연결 없이 화면 둘러보기 |
 
-2026-12-03 관리 작업은 소개 문서·브랜치 목록·PR 작성 양식과 검토 경로를 정리한 것입니다. 애플리케이션 코드, 개인 데이터, 모델, 기존 개발 커밋은 변경하지 않습니다.
+## 처음 써보기
 
-MVP 실행·모델 응답·보안·데이터 삭제 검증은 [PR #14](https://github.com/mywayDev-git/Personal-Memory-Agent/pull/14)의 별도 검토 항목입니다. 과거 시연 앱의 테스트 결과를 MVP 전체의 통과 결과로 사용하지 않습니다.
+1. **감정 갈무리**에서 날짜·제목·본문을 입력하고 저장합니다. **서재 보관소**에서는 달력이나 시간순 목록에서 기록을 다시 열 수 있습니다.
+2. **사색 대화**에서 기록에 관한 질문을 입력합니다. 답변에 표시된 원문을 열어 AI가 어떤 문장을 참고했는지 확인합니다. 개인 기록의 검색 포함 여부는 **서재 설정 → 데이터 관리**에서 바꿀 수 있습니다.
+3. 가상 자료로 기능을 비교하려면 **서재 설정 → 테스트 모드 켜기**를 선택합니다. **V3.1**은 카테고리 중심 대화이고, **V3.2**는 현재 질문과의 관련성에 따라 참고 원문을 선별합니다. 예를 들어 가상 자료에서 “하린이 직업이 뭐였지?”라고 물으면 구분 근거가 있는 인물 후보를 선택하거나 직접 입력해 질문을 이어갈 수 있습니다.
+
+기록의 한국어 키워드와 본문 근거는 내부에서 분석합니다. 현재 서재에서는 기록 하단의 태그와 그래프 메뉴를 숨깁니다. 한국어 형태소 분석에 필요한 Python 환경은 [키워드 분석기 설치 안내](ui/README.md#한국어-키워드-분석기)를 참고하세요.
+
+## 개인 데이터와 백업
+
+개인 기록과 대화는 이 컴퓨터의 `.local/library/library.sqlite`에 저장합니다. 가상 예시 자료함은 별도로 제공됩니다. 다른 컴퓨터로 옮기려면 **서재 설정 → 데이터 관리 → 전체 백업**에서 JSON을 내보내고 새 서재에서 불러옵니다. 읽기용 파일은 Markdown으로 내보낼 수 있습니다. [백업 형식과 복원 방법](ui/BACKUP.md)
+
+## 개발과 검증
+
+제품 화면과 연결 서버는 `ui/`, 모델 실행·검색 코드는 `local/`, 가상 자료는 `datasets/`, 회귀 테스트는 `tests/`에 있습니다. 프로젝트 루트에서 아래 명령으로 기록 백업, AI 재연결, 질문별 원문 선별, 후보 선택 동작을 확인할 수 있습니다.
+
+```powershell
+node --test tests/data-transfer.test.cjs tests/ai-reconnect.test.cjs tests/reference-relevance.test.cjs tests/referent-choices.test.cjs
+```
+
+- [최종 평가 준비와 실행 자료](evaluation/final-v1/README.md)
+- [V5 대화 처리 설계](docs/conversational-v5.md)
+- [개발 이력과 저장소 지도](docs/REPOSITORY_MAP.md) · [브랜치 이름과 보존 태그](docs/BRANCH_MIGRATION.md) · [기여와 PR 작성 기준](docs/WORKFLOW.md)

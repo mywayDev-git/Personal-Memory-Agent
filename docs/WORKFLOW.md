@@ -2,7 +2,7 @@
 
 ## 현재 개발 구조
 
-MVP 제품 개발은 `integration/mvp`, 유지 중인 시연은 `demo/plant-thought`입니다. main에는 현재 안내·관리 문서가 있고 MVP 제품 코드는 아직 통합하지 않았습니다. 제품 통합 검토는 초안 PR #14에서 이어갑니다.
+`main`에는 MVP 제품 코드와 실행 안내가 있습니다. 기존 MVP 통합 브랜치는 `integration/mvp`, 시연 브랜치는 `demo/plant-thought`입니다. [제품 실행 방법](../README.md)
 
 [브랜치 대응표와 갱신 방법](BRANCH_MIGRATION.md) / [개발 경로](REPOSITORY_MAP.md).
 
