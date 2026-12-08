@@ -14,33 +14,34 @@ function exchanges(turns) {
   return groups;
 }
 
-function repository(db) {
-  db.exec('CREATE TABLE IF NOT EXISTS category_context_v3 (thread TEXT, scope TEXT, state TEXT NOT NULL, PRIMARY KEY(thread,scope))');
+function repository(db, table='category_context_v3') {
+  if(!['category_context_v3','conversation_topics_v5'].includes(table))throw Error('지원하지 않는 맥락 저장소입니다.');
+  db.exec('CREATE TABLE IF NOT EXISTS '+table+' (thread TEXT, scope TEXT, state TEXT NOT NULL, PRIMARY KEY(thread,scope))');
   return {
     read(thread, scope) {
-      const row = db.prepare('SELECT state FROM category_context_v3 WHERE thread=? AND scope=?').get(thread, scope);
+      const row = db.prepare('SELECT state FROM '+table+' WHERE thread=? AND scope=?').get(thread, scope);
       return row ? JSON.parse(row.state) : {hashes:[], categories:[]};
     },
     write(thread, scope, state) {
       if(db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='thread_tombstones'").get()&&db.prepare('SELECT 1 FROM thread_tombstones WHERE id=?').get(thread))throw Object.assign(Error('완전히 삭제한 대화입니다.'),{status:410});
-      db.prepare('INSERT OR REPLACE INTO category_context_v3 VALUES(?,?,?)').run(thread, scope, JSON.stringify(state));
+      db.prepare('INSERT OR REPLACE INTO '+table+' VALUES(?,?,?)').run(thread, scope, JSON.stringify(state));
     }
   };
 }
 
-async function prepare(data, history, call, db) {
+async function prepare(data, history, call, db, {table='category_context_v3',cacheScope=data.collection_id}={}) {
   const scoped = history.filter(t => t.scope === data.collection_id);
   const submitted = new Set(data.conversation_ids);
   const prior = scoped.filter(t => submitted.has(t.id));
   if (prior.length !== submitted.size || prior.some((t,i) => t.id !== data.conversation_ids[i]))
     throw Object.assign(Error('제출 당시 대화 원문을 확인할 수 없습니다.'), {stage:'context'});
   const groups = exchanges(prior);
-  const store = repository(db);
-  let state = store.read(data.thread_id, data.collection_id);
+  const store = repository(db,table);
+  let state = store.read(data.thread_id, cacheScope);
   const hashes = groups.map(digest);
   if (state.hashes.some((h,i) => h !== hashes[i])) state = {hashes:[], categories:[]};
   const catalog = () => state.categories.map(({id,title,summary}) => ({id,title,summary}));
-  const save = () => store.write(data.thread_id, data.collection_id, state);
+  const save = () => store.write(data.thread_id, cacheScope, state);
   async function index(group) {
     const fresh = 'C' + (state.categories.length + 1);
     const schema = object({id:{type:'string',enum:[...state.categories.map(c=>c.id),fresh]},title:string(100),summary:string(450)});

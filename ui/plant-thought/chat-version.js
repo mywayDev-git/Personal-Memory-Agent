@@ -1,10 +1,10 @@
 'use strict';
 (()=>{
- const key='plant-thought-chat-version-v1';let selected='v2';try{const saved=localStorage.getItem(key);if(['v1','v2','v3'].includes(saved))selected=saved;}catch{}
+ const key='plant-thought-chat-version-v1';let selected='v2';try{const saved=localStorage.getItem(key);if(['v1','v2','v3','v3.1','v3.2','v4-tone','v4','conversational_v1','v5'].includes(saved))selected=saved==='v3'?'v3.1':saved==='conversational_v1'?'v5':saved;if(saved==='conversational_v1')localStorage.setItem(key,'v5');}catch{}
  const bar=document.createElement('div');bar.className='chat-version-bar';bar.dataset.testOnly='';bar.setAttribute('aria-label','대화 처리 버전 선택');
  const inner=document.createElement('div'),label=document.createElement('label'),select=document.createElement('select'),note=document.createElement('span');
  label.textContent='대화 버전';label.htmlFor='chatVersionSelect';select.id='chatVersionSelect';select.setAttribute('aria-label','대화 처리 버전');
- for(const [value,text]of [['v1','V1 · 기존 맥락 처리'],['v2','V2 · 문맥 목표와 행동'],['v3','V3 · 카테고리 대화']]){const option=document.createElement('option');option.value=value;option.textContent=text;select.append(option);}
+ for(const [value,text]of [['v1','V1 · 기존 맥락 처리'],['v2','V2 · 문맥 목표와 행동'],['v3.1','V3.1 · 카테고리 대화'],['v3.2','V3.2 · 질문별 원문 선별'],['v4-tone','V4 · 말투만'],['v4','V4 · 공감과 행동'],['v5','V5 · 대화 개선']]){const option=document.createElement('option');option.value=value;option.textContent=text;select.append(option);}
  select.value=selected;note.textContent='다음 질문부터 적용';inner.append(label,select,note);bar.append(inner);document.querySelector('body>header').prepend(bar);
  window.PlantChatVersion=Object.freeze({current:()=>selected});
  function busy(){return typeof previewThreads!=='undefined'&&previewThreads.some(t=>!t.deletedAt&&t.messages.some(m=>m.kind==='assistant'&&m.status==='pending'&&!m.archived));}

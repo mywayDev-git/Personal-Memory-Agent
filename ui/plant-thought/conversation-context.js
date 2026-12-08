@@ -27,11 +27,11 @@
  }
  function snapshot(thread,scope){
   if(thread.context)return normalize(thread.context,thread.id);
-  const latest=thread.messages?.findLast(m=>m.status==='success'&&!m.archived&&!['v2','v3'].includes(m.submission?.analysis_version)&&m.result?.context)?.result.context;
+  const latest=thread.messages?.findLast(m=>m.status==='success'&&!m.archived&&!['v2','v3','v3.1','v3.2','v4-tone','v4'].includes(m.submission?.analysis_version)&&m.result?.context)?.result.context;
   if(latest)return normalize(latest,thread.id);
   const out=empty(thread.id);
   // Old conversations can contribute user questions and citation references, never old answer prose.
-  for(const m of (thread.messages||[]).filter(m=>m.status==='success'&&!m.archived&&!['v2','v3'].includes(m.submission?.analysis_version)&&m.result?.citations?.length).slice(-5)){
+  for(const m of (thread.messages||[]).filter(m=>m.status==='success'&&!m.archived&&!['v2','v3','v3.1','v3.2','v4-tone','v4'].includes(m.submission?.analysis_version)&&m.result?.citations?.length).slice(-5)){
    const r=m.result,id='legacy-'+m.submission.request_id,mode=m.submission.collection_id||'samples';
    const refs=r.citations.filter(c=>c.quote.length<=1000).slice(0,4).map(reference);
    out.topics.push({id,label:r.citations[0].title.slice(0,200),scope:mode,kind:'memory_query',questions:[m.submission.text.slice(0,600)],references:refs,focus:'',correction:'',turn:out.topics.length});out.active=id;

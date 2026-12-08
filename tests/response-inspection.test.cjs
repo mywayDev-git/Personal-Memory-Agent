@@ -55,3 +55,7 @@ test('inspector is absent in normal mode and renders hostile model/input text on
 test('snapshot normalization whitelists the contract and strips unrelated transport metadata',()=>{
  const body=chatRequest([{role:'system',content:instruction}],schema,{seed:42,context_tokens:8192,output_tokens:1536});const s=createInspection(body,8192);s.api_key='secret';s.request_body.Authorization='secret';s.request_body.messages[0].reasoning='hidden';const copy=normalizeInspection(s);assert.ok(!JSON.stringify(copy).includes('secret'));assert.ok(!JSON.stringify(copy).includes('hidden'));assert.throws(()=>normalizeInspection({...s,checks:{schema:'passed'}}));
 });
+
+test('V5 diagnostics show selected conversation topics as literal text instead of the legacy goal panel',()=>{
+ const hostile='<img src=x onerror=alert(1)>',m={status:'success',submission:{analysis_version:'v5',text:'그래서 슬펐어'},result:{conversation_diagnostics:{version:'v5',mode:'general',history_used:2,context:{topics:[{id:'C1',title:hostile}],selected_user_ids:['u-a','u-b']},review:{status:'passed',note:'같은 모델 검토'}}}};const doc={createElement:tag=>new Element(tag)},panel=inspector.render(doc,m,null,true);assert.match(panel.textContent,/V5/);assert.ok(panel.textContent.includes(hostile));assert.match(panel.textContent,/실제 사용 2문답/);assert.doesNotMatch(panel.textContent,/이전 방식으로 남은/);assert.equal(inspector.render(doc,m,null,false),null);
+});

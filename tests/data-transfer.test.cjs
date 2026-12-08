@@ -92,3 +92,20 @@ test('normal chat saves cannot replace archive records, and independently opened
 test('real sample archive exports all records with synthetic attribution without modifying the dataset',async t=>{
  const {store}=open(t),api=createLibraryApi(root,{library:store}),server=http.createServer((req,res)=>api.handle(req,res,new URL(req.url,'http://127.0.0.1')));await new Promise(r=>server.listen(0,'127.0.0.1',r));t.after(()=>new Promise(r=>server.close(r)));const url='http://127.0.0.1:'+server.address().port;const {token}=await (await fetch(url+'/api/library/state')).json();const res=await fetch(url+'/api/library/export',{method:'POST',headers:{'Content-Type':'application/json','X-Library-Token':token},body:JSON.stringify({kind:'archive',collection:'samples'})});assert.equal(res.status,200);const {backup}=await res.json();assert.equal(backup.counts.records,199);assert.ok(backup.payload.records.every(r=>r.synthetic&&r.origin_id));assert.equal(store.read().revision,0);
 });
+
+test('a save includes grounded keywords before inference, and a JSON export restores their spans',async t=>{
+ const source=await client(t),destination=await client(t);
+ const saved=await source.post('record',{revision:0,record:{title:'발표 자료',body:'발표 자료를 정리했다.'}});
+ assert.equal(saved.status,200);
+ const id=saved.data.record_id;
+ const immediate=(await source.post('keywords',{recordId:id})).data;
+ assert.equal(immediate.status,'pending');assert.ok(immediate.keywords.length);
+ const {backup}=(await source.post('export',{kind:'archive',recordIds:[id]})).data;
+ const snapshot=backup.payload.records[0].keywords;
+ assert.ok(snapshot.length);
+ for(const row of snapshot)for(const span of row.spans)assert.equal('발표 자료를 정리했다.'.slice(span.start,span.end),span.quote);
+ assert.equal((await destination.post('import',{revision:0,backup})).status,200);
+ const restored=(await destination.post('keywords',{recordId:id})).data;
+ assert.equal(restored.status,'ready');
+ assert.deepEqual(restored.keywords.map(({label,kind,spans})=>({label,kind,spans})),snapshot);
+});

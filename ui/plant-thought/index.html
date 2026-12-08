@@ -29,7 +29,6 @@
     <button onclick="go('chat')">사색 대화</button>
     <button onclick="go('emotion')">감정 갈무리</button>
     <button onclick="go('archive')">서재 보관소</button>
-    <button onclick="go('eventGraph')">사건 그래프</button>
     <button onclick="location.assign('/baseline')">Memory Lab <span class="nav-lab-mark">↗</span></button>
     <button onclick="go('settings')">서재 설정</button>
   </nav>
@@ -41,7 +40,6 @@
     <option value="chat">사색 대화</option>
     <option value="emotion">감정 갈무리</option>
     <option value="archive">서재 보관소</option>
-    <option value="eventGraph">사건 그래프</option>
     <option value="memorylab">Memory Lab</option>
     <option value="settings">서재 설정</option>
     <option value="login">로그인</option>
@@ -391,6 +389,7 @@
       <div class="line"></div>
       <p class="record-evidence-note" id="detailEvidenceNote" hidden></p>
       <div class="record-content" id="detailBody"></div>
+      <div id="detailGraphAndKeywords" hidden></div>
       <div class="record-detail-actions" aria-label="기록 관리">
         <button type="button" id="detailEdit" disabled>수정</button><button type="button" id="detailExport" disabled>내보내기</button><button type="button" id="detailDelete" class="record-delete" disabled>삭제</button>
       </div>
@@ -586,11 +585,11 @@
   </div>
 </section>
 
-<section id="eventGraph" class="page">
+<section id="eventGraph" class="page" hidden>
 <div class="eg-heading"><h1>사건 그래프</h1><button id="egRefresh">새로고침</button></div>
-<div class="eg-tools"><label>자료함 <select id="egMode"><option value="personal">개인 보관소</option><option value="lab">Memory Lab</option></select></label><select id="egScope" aria-label="실험 자료 범위" hidden></select><label>관계 <select id="egRelation"></select></label><label><input type="checkbox" id="egCandidates"> 후보 포함</label><label><input type="checkbox" id="egRejected"> 거절한 연결</label></div>
+<div class="eg-tools"><label>보기 <select id="egView"><option value="all">전체 보기</option><option value="focus">사건 집중 보기</option></select></label><label>자료함 <select id="egMode"><option value="personal">개인 보관소</option><option value="lab">Memory Lab</option></select></label><select id="egScope" aria-label="실험 자료 범위" hidden></select><label>관계 <select id="egRelation"></select></label><label><input type="checkbox" id="egCandidates"> 연결 후보 포함</label><label><input type="checkbox" id="egContext"> 원문·인물·프로젝트 표시</label><label><input type="checkbox" id="egRejected"> 거절한 연결</label></div>
 <p id="egStatus" role="status"></p>
-<div class="eg-work"><aside class="eg-list"><label>기억 검색<input type="search" id="egQuery" placeholder="사건명이나 원문"></label><label>시작일<input type="date" id="egFrom"></label><label>종료일<input type="date" id="egTo"></label><div id="egResults"></div></aside><div class="eg-stage"><svg id="egCanvas" viewBox="0 0 800 540" aria-label="선택한 기억의 주변 관계"></svg><div class="eg-camera"><button id="egMinus" aria-label="축소">−</button><button id="egPlus" aria-label="확대">+</button><button id="egReset">위치 초기화</button></div></div><aside id="egInfo" class="eg-info"></aside></div>
+<div class="eg-work"><aside class="eg-list"><label>기억 검색<input type="search" id="egQuery" placeholder="사건명이나 원문"></label><label>시작일<input type="date" id="egFrom"></label><label>종료일<input type="date" id="egTo"></label><button type="button" id="egAllSources" hidden>다른 기록의 사건도 보기</button><div id="egResults"></div></aside><div class="eg-stage"><svg id="egCanvas" viewBox="0 0 800 540" aria-label="선택한 기억의 주변 관계"></svg><div class="eg-camera"><button id="egMinus" aria-label="축소">−</button><button id="egPlus" aria-label="확대">+</button><button id="egReset">위치 초기화</button></div></div><aside id="egInfo" class="eg-info"></aside></div>
 <div id="egTime" aria-label="선택 범위 시간순 기록"></div><dialog id="egSource"><button type="button" id="egClose">닫기</button><h2></h2><small></small><p></p></dialog></section>
 </main>
 

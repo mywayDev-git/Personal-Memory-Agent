@@ -164,3 +164,14 @@ AI는 전체 후보에서 관련 구간을 검색해 답하며 정답 주석과 
 시간순 보기의 오른쪽 패널은 선택한 원문 제목·날짜·짧은 본문(최대 450자)을 표시합니다.
 패널의 기존 너비·높이와 원문 전체 보기·더블클릭 동작을 유지합니다.
 달력 보기에서는 기존 DAILY RECORDS를 표시하며 검색 중에는 검색 결과를 표시합니다.
+
+### 한국어 키워드 분석기
+
+프로젝트 폴더에서 다음 명령으로 로컬 형태소 분석 환경을 준비합니다. 개인 기록 본문은 이 컴퓨터에서 처리됩니다.
+
+```powershell
+uv venv .local/keyword-venv --python 3.12
+uv pip install --python .local/keyword-venv/Scripts/python.exe -r tools/keyword-grammar-requirements.txt
+```
+
+다른 환경에 설치했다면 UI 서버의 `PMA_KIWI_PYTHON`에 해당 Python 실행 경로를 지정합니다. 설정에서 테스트 기능을 켠 후 가상 예시 원문 하단의 **문법 기반**과 **기존 방식**을 번갈아 선택하면 추출 결과를 비교할 수 있습니다.

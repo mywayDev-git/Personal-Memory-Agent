@@ -8,7 +8,7 @@ const {ActionService} = require('../ui/action-service.cjs');
 test('V3 selects with the previous exchange, plans and answers with selected originals, and reuses its index', async t => {
   const db = new DatabaseSync(':memory:');
   t.after(()=>db.close());
-  const service = new ActionService({db,isThreadPurged:()=>false,read:()=>({records:[]})});
+  const service = new ActionService({db,assertWritable(){},isThreadPurged:()=>false,read:()=>({records:[]})});
   const history = [];
   function exchange(id, question, answer, scope='personal') {
     history.push({id:'u-'+id,role:'user',text:question,scope},{id:'a-'+id,role:'assistant',text:answer,scope});
@@ -32,7 +32,8 @@ test('V3 selects with the previous exchange, plans and answers with selected ori
       return {parsed:{ids:['C1']}};
     }
     const body = JSON.parse(messages.at(-2).content);
-    const prompt = messages.map(m=>m.content).join('\n');
+    const prompt = messages.filter(m=>m.content.startsWith('[turn_id=')).map(m=>m.content).join('\n');
+    if(body.phase==='goal_plan'){assert.ok(body.recording_history.some(t=>t.id==='u-travel'));assert.ok(body.recording_history.every(t=>t.scope!=='samples'));}
     assert.match(prompt,/발표 담당은 민수야/);
     assert.doesNotMatch(prompt,/여행지는 제주야|여행 확인|예시 자료함 전용/);
     decisions++;
@@ -43,6 +44,7 @@ test('V3 selects with the previous exchange, plans and answers with selected ori
     return respond({data:{thread_id:'thread',request_id:id,text:question,collection_id:'personal',analysis_version:'v3',conversation_ids:history.filter(t=>t.scope==='personal').map(t=>t.id)},runtime,service,conversation:async()=>history,getScope:async()=>({id:'personal',sources:[]}),retrieve:()=>[]});
   }
   const first = await ask('q1','발표 담당은 누구였지?');
+  assert.equal(first.action_trace.context_policy,undefined);
   assert.deepEqual(first.action_trace.context_turn_ids,['u-presentation','a-presentation']);
   assert.equal(indexed,3);
   exchange('q1','발표 담당은 누구였지?',first.answer);

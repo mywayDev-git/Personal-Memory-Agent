@@ -7,6 +7,7 @@
  const status=node('p','저장소 연결 중…','transfer-status');status.setAttribute('role','status');
  const card=node('section',null,'card transfer-settings');card.append(node('h3','데이터 관리'),node('p','이 앱의 JSON 파일로 백업하고 복원할 수 있어요. Markdown은 읽기용입니다.'),status);
  document.getElementById('settings').append(card);
+ let keywordGraph;
  let initializing=null,storageEpoch=null,token,revision=0,personalRecords=[],ready=false,dirty=false,timer,queue=Promise.resolve(),saveFailure=null,collection='samples',locked=false,persistedThreads='';
  const modeKey='plant-thought-test-mode-v1';let testEnabled=false;
  try{testEnabled=localStorage.getItem(modeKey)==='on';}catch{}
@@ -114,7 +115,7 @@
   summary.textContent=next==='personal'?'원문 '+personalRecords.filter(r=>!r.deleted_at).length+'개 · AI 검색 '+personalRecords.filter(r=>r.search_enabled&&!r.deleted_at).length+'개':'가상 예시 '+samples.record_count+'개';
   document.querySelector('#archive .lead').textContent=next==='personal'?'불러오거나 작성한 개인 기록을 날짜별로 살펴보세요.':'가상 기록을 달력과 목록으로 살펴보세요.';
   const calendarNote=document.querySelector('#archiveCalendar p.notice');if(calendarNote)calendarNote.textContent='● 현재 자료함의 기록일을 표시합니다. 사건 날짜는 본문에서 확인하세요.';
-  previewRenderMessages();try{sessionStorage.setItem('plant-thought-library-collection',next);}catch{}
+  keywordGraph?.changed();previewRenderMessages();try{sessionStorage.setItem('plant-thought-library-collection',next);}catch{}
  }
  collectionSelect.addEventListener('change',()=>{if(locked){collectionSelect.value=collection;return;}switchCollection(collectionSelect.value);});
  function modal(title){if(dialog.open)dialog.close();dialog.replaceChildren();const head=node('div',null,'transfer-heading');head.append(node('h2',title),button('닫기',()=>dialog.close()));dialog.append(head);dialog.showModal();return dialog;}
@@ -162,6 +163,110 @@
  });
  const actions=node('div',null,'transfer-actions');actions.append(button('전체 백업',()=>exportDialog()),button('불러오기',importFile),button('개인 기록 검색 설정',async()=>{await flush();const d=modal('AI 검색에 포함할 개인 기록');const ids=selectRows(d,personalRecords.filter(r=>!r.deleted_at),personalRecords.filter(r=>r.search_enabled&&!r.deleted_at).map(r=>r.id));d.append(button('검색 설정 저장',async()=>{await flush();const data=await api('search-settings',{revision,recordIds:ids()});revision=data.revision;personalRecords=data.records;switchCollection(collection);dialog.close();setStatus('개인 자료함의 검색 설정을 저장했어요.');}));}),button('저장 다시 시도',async()=>{if(!ready){await initialize();return;}saveFailure=null;await flush();}));card.append(actions);
  const detailEdit=document.getElementById('detailEdit'),detailExport=document.getElementById('detailExport'),detailDelete=document.getElementById('detailDelete'),detailNote=document.getElementById('recordActionNote');
+ keywordGraph=window.createKeywordGraph({
+  api,getScope:()=>collection,setScope:switchCollection,
+  openRecord(record,span){
+   if(collection==='personal'){
+    personalRecords=[...personalRecords.filter(r=>r.id!==record.id),record];view.setCollection(personalCollection());
+   }
+   view.showRecord(record.id);view.highlightKeyword([span],0,true);
+  }
+ });
+ const eventEntry=button('이 기록의 사건 보기',()=>{
+  const record=view.detailRecord(),selection=window.getSelection();
+  if(!record)return;
+  const body=document.getElementById('detailBody');
+  const quote=selection?.rangeCount&&body.contains(selection.anchorNode)&&body.contains(selection.focusNode)?selection.toString().trim():'';
+  keywordGraph.openEvent(record.id,collection,quote);
+ });
+ const keywordPanel=node('section',null,'record-keywords');
+ keywordPanel.setAttribute('aria-label','본문 키워드');
+ keywordPanel.hidden=true;
+ document.getElementById('detailGraphAndKeywords').append(keywordPanel,eventEntry);
+ let keywordView=0,keywordTimer;
+ async function showKeywords(retry=false){
+  clearTimeout(keywordTimer);
+  const generation=++keywordView,record=view.detailRecord(),scope=collection;
+  const visible=()=>generation===keywordView&&scope===collection&&document.querySelector('.page.active')?.id==='recordDetail'&&view.detailRecord()?.id===record?.id;
+  keywordPanel.hidden=!record||!visible();
+  if(keywordPanel.hidden)return;
+  let active=null,mode="grammar";
+  keywordPanel.replaceChildren();
+  async function refresh(route){
+   if(!visible())return;
+   try{
+    const result=await api(route,{recordId:record.id,collection:scope,compare:testEnabled});
+    if(!visible())return;
+    const chips=node('div',null,'keyword-chips'),note=node('small',null,'keyword-info');
+    keywordPanel.replaceChildren(chips,note);
+    chips.append(node('small','키워드'));
+    if(scope==='samples'&&testEnabled&&result.legacy){
+      const modes=node('div',null,'keyword-groups-mode');
+      for(const [key,label] of [['grammar','문법 기반'],['legacy','기존 방식']]){
+        const toggle=button(label,()=>{
+          if(mode===key)return;
+          view.highlightKeyword([],0,false);active=null;mode=key;
+          refresh('keywords');
+        });
+        toggle.setAttribute('aria-pressed',String(mode===key));modes.append(toggle);
+      }
+      chips.append(modes);
+    }
+    const rows=mode==='legacy'&&result.legacy?result.legacy.map((row,i)=>({...row,keyword_id:'legacy-'+i})):result.keywords||[];
+
+    function select(row,index,scroll){
+      active=row?.keyword_id||null;
+      for(const chip of chips.querySelectorAll('[aria-pressed]'))chip.setAttribute('aria-pressed',String(chip.dataset.id===active));
+      view.highlightKeyword(row?.spans||[],index,scroll);
+      const decision={linked:'기존 연결',new:'신규 저장',separate:'별도 저장'};
+      note.textContent=row?(testEnabled?[row.kind,decision[row.decision],row.compared&&'비교 대상 '+row.compared,'근거 '+row.spans.length+'곳'].filter(Boolean).join(' · '):'근거 '+row.spans.length+'곳'):'';
+      if(row&&mode!=='legacy')note.append(button('그래프에서 보기',()=>keywordGraph.open(row.keyword_id,record.id)));
+      if(row&&testEnabled){
+        for(const span of row.spans){
+          if(!span.parts?.length)continue;
+          const line=node('span',null,'keyword-grammar-evidence');
+          line.textContent=span.parts.map(part=>part.quote+' ('+part.role+')').join(' + ')+(span.state?' · '+span.state:'');
+          note.append(line);
+        }
+      }
+    }
+    const groups=new Map();
+    rows.forEach((row,index)=>{
+      const kind=row.kind||'기타';
+      if(!groups.has(kind)){
+        const group=node('div',null,'keyword-group');
+        group.setAttribute('role','group');group.setAttribute('aria-label',kind);
+        group.append(node('small',kind,'keyword-kind'));
+        chips.append(group);groups.set(kind,group);
+      }
+      const chip=button(row.label,()=>select(active===row.keyword_id?null:row,index,true));
+      chip.className='keyword-chip shade-'+index%4;
+      chip.dataset.id=row.keyword_id;chip.setAttribute('aria-pressed','false');
+      chip.title='본문 근거 보기';groups.get(kind).append(chip);
+    });
+    if(active){
+      const index=rows.findIndex(row=>row.keyword_id===active);
+      select(rows[index],index,false);
+    }
+    if(result.status==='pending'){
+      chips.append(node('small','분석 중…'));
+      keywordTimer=setTimeout(()=>refresh('keywords'),1800);
+    }else if(result.status==='failed'||result.status==='unindexed'){
+      if(scope==='personal')chips.append(button(result.status==='failed'?'다시 분석':'키워드 분석',()=>showKeywords(true)));
+      if(testEnabled&&result.error)note.textContent=result.error;
+    }else if(!rows.length)chips.append(node('small','추출된 키워드 없음'));
+    if(testEnabled&&scope==='personal'&&result.status==='ready'&&rows.length&&!rows.some(r=>r.spans.some(s=>s.parts))){
+      chips.append(button('문법으로 다시 분석',()=>showKeywords(true)));
+    }
+   }catch(error){
+    if(visible())keywordPanel.replaceChildren(node('small',error.message),button('다시 확인',()=>showKeywords()));
+   }
+  }
+  await refresh(retry?'keywords-retry':'keywords');
+ }
+ for(const event of ['plant:record-opened','plant:test-mode-changed','plant:library-ready','plant:collection-changed']){
+  document.addEventListener(event,()=>showKeywords());
+ }
  function syncRecordActions(){
   const r=view.detailRecord();detailEdit.disabled=!ready||!r;detailExport.disabled=!ready||!r;detailDelete.disabled=!ready||!r||collection==='samples';
   detailEdit.title=collection==='samples'?'개인 사본으로 수정':'기록 수정';detailDelete.title=collection==='samples'?'가상 예시 원본은 삭제할 수 없습니다.':'기록 삭제';
@@ -216,11 +321,12 @@
   try{
    if(!body.trim())throw Error('기록 내용을 입력해 주세요.');const drafts=await window.PlantLoadRecordDrafts(),source=drafts.origin();await flush();
    const result=await api('record',{revision,record:{title,body,date:date||today,search_enabled:true},...(source?{draftSource:source}:{})}),saved=result.records.find(r=>r.id===result.record_id)||result.records.at(-1);
-   revision=result.revision;personalRecords=result.records;drafts.saved(source,saved);document.getElementById('recordBody').value='';document.getElementById('recordTitle').value='';document.getElementById('recordDate').value=saved.date;switchCollection('personal');view.showRecordInCalendar(saved.id);previewRemember();setStatus('개인 자료함에 기록을 저장했어요.');previewToast(result.reused?'이미 저장한 기록을 달력에서 열었어요.':'기록을 저장했어요. 선택한 날짜의 달력에서 확인하세요.');
+   revision=result.revision;personalRecords=result.records;drafts.saved(source,saved);document.getElementById('recordBody').value='';document.getElementById('recordTitle').value='';document.getElementById('recordDate').value=saved.date;switchCollection('personal');if(testEnabled)view.showRecord(saved.id);else view.showRecordInCalendar(saved.id);previewRemember();setStatus('개인 자료함에 기록을 저장했어요.');previewToast(testEnabled?'저장한 기록을 열었어요.':result.reused?'이미 저장한 기록을 달력에서 열었어요.':'기록을 저장했어요. 선택한 날짜의 달력에서 확인하세요.');
   }catch(error){showError(error);previewRemember();}finally{savingRecord=false;fields.forEach((field,i)=>field.disabled=previousDisabled[i]);if(saveRecordButton)saveRecordButton.disabled=false;}
  };
- const note=document.querySelector('#emotion .notice');if(note)note.textContent='저장하면 개인 자료함과 AI 검색에 반영하고, 해당 날짜의 달력으로 이동합니다.';
- const saveRecordButton=document.querySelector('#emotion button.primary');if(saveRecordButton)saveRecordButton.textContent='저장하고 달력에서 보기 ↗';
+ const note=document.querySelector('#emotion .notice');
+ const saveRecordButton=document.querySelector('#emotion button.primary');function syncSaveLabel(){if(note)note.textContent=testEnabled?'저장하면 개인 자료함에서 기록을 엽니다.':'저장하면 개인 자료함과 AI 검색에 반영하고, 해당 날짜의 달력으로 이동합니다.';if(saveRecordButton)saveRecordButton.textContent=testEnabled?'저장하고 기록 보기 ↗':'저장하고 달력에서 보기 ↗';}
+ syncSaveLabel();document.addEventListener('plant:test-mode-changed',syncSaveLabel);
  document.addEventListener('plant:collection-changed',()=>{const select=document.getElementById('archiveProfile');select.disabled=collection==='personal';});
  // Keep the browser's close warning while a server write is still pending.
  window.addEventListener('beforeunload',event=>{if(dirty||saveFailure){event.preventDefault();event.returnValue='';}});

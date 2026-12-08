@@ -1,3 +1,5 @@
+.chat-referent-options{display:flex;flex-wrap:wrap;gap:.45rem;margin:.6rem 0}.chat-referent-options button{max-width:24rem;text-align:left}.chat-referent-options small{display:block;overflow-wrap:anywhere;margin-top:.2rem;font-weight:400;font-size:.8rem;line-height:1.45}
+@media(max-width:600px){.chat-referent-options{display:grid;grid-template-columns:minmax(0,1fr)}.chat-referent-options .chat-context-choice{margin:0}.chat-referent-options button:last-child:not(:has(strong)){justify-self:start}}
 /* A quiet conversation surface, following the supplied Plant Thought reference. */
 #chat #conversation{gap:28px;padding:0 6px 8px}
 #chat .bubble.user{max-width:85%;margin:0 0 0 auto;padding:12px 20px;border-radius:21px 21px 3px 21px;background:#e7eddf;font-size:14px;line-height:1.85}

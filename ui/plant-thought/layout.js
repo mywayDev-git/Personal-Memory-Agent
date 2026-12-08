@@ -1,5 +1,5 @@
 const pages=[
-  'home','chat','emotion','archive','eventGraph','memorylab','settings'
+  'home','chat','emotion','archive','memorylab','settings'
 ];
 const today=seoulDate();
 const now=new Date(today+'T12:00:00+09:00');
@@ -28,7 +28,7 @@ function safe(v){
 function go(id){
   if(document.getElementById('chatSettingsDialog')?.open&&typeof closeChatSettings==='function')closeChatSettings();
   const target=document.getElementById(id);
-  if(!target)return;
+  if(!target||target.hidden)return;
   if(id==='emotion'){
     const previous=document.querySelector('.page.active');
     if(previous&&previous.id!=='emotion')emotionReturnPage=previous.id;

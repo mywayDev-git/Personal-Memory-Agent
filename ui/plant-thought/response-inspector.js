@@ -1,6 +1,6 @@
 'use strict';
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.PlantResponseInspector=api;})(typeof window==='undefined'?null:window,function(){
- function goalMode(message){return message.result?.action_trace?.version==='goal-actions-v1'||(!message.result&&['v2','v3'].includes(message.submission?.analysis_version));}
+ function goalMode(message){return message.result?.action_trace?.version==='goal-actions-v1'||(!message.result&&['v2','v3','v3.1','v3.2','v4-tone','v4'].includes(message.submission?.analysis_version));}
  function renderGoal(doc,message,answerElement){
   const result=message.result,trace=result?.action_trace,plan=trace?.plan;
   const node=(tag,text,cls)=>{const e=doc.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e;};
@@ -13,6 +13,21 @@
   const goal=section('이번 요청에서 이해한 사용자 목표');goal.append(node('p',plan?.goal||(message.status==='pending'?'문맥에서 목표와 필요한 행동을 준비하고 있어요.':'아직 확인된 목표 계획이 없습니다.')));
   goal.append(node('p','입력을 하나의 의도 종류로 먼저 분류하지 않습니다. 목표에 필요한 여러 행동을 함께 계획합니다.','ai-inspection-note'));raw(goal,'제출한 입력 원문',message.submission?.text||'');
   if(plan){const context=section('이해에 사용한 대화 맥락');context.append(node('p',plan.context_summary||'별도 맥락 요약 없음'));const dl=node('dl');row(dl,'미완료 목표 연결',plan.task_id?'기존 대기 목표를 이어받음':'이번 요청의 목표');row(dl,'연결한 발언',String(plan.related_turn_ids?.length||0)+'개');row(dl,'답변 방향',plan.reply_guidance||'현재 목표에 맞춰 답변');context.append(dl);if(result.dialogue_trace?.references?.length)raw(context,'연결한 사용자·AI 발언 원문',result.dialogue_trace.references);}
+  if(trace?.reference_review){
+    const review=trace.reference_review,refs=section('질문별 참고 원문');
+    refs.append(node('p',review.applied?'V3.2 · 중요도에 따라 원문 선별':'V3.1 · 중요도 비교용 표시'));
+    const check=review.fulfillment;
+    if(check)refs.append(node('p',check.error?'요청 수행 평가 실패 · '+check.error:'요청 수행 평가 (모델) · '+(check.fulfilled?'충족':'다시 볼 필요 있음')+' · '+check.reason));
+    if(review.error)refs.append(node('p','비교용 판정 실패 · '+review.error));
+    else{
+      refs.append(node('p','요청한 결과물 · '+review.deliverable),node('small','원문 판정 시간 '+(review.elapsed_ms/1000).toFixed(1)+'초'));
+      if(!review.rows.length)refs.append(node('p','선택된 과거 대화 원문이 없습니다.'));
+      for(const r of review.rows){
+        const detail=node('details');detail.append(node('summary',[({core:'핵심',supporting:'보조',exclude:'제외'})[r.level],r.role==='user'?'사용자':'AI',r.delivered?'답변에 전달':'미전달',r.used?'답변이 근거로 지목':''].filter(Boolean).join(' · ')),
+         node('p',r.reason),node('blockquote',r.quote||r.excerpt));refs.append(detail);
+      }
+    }
+  }
   const work=section('모델이 계획한 행동과 실제 결과');
   if(plan?.steps?.length){const list=node('ol');for(const [index,step]of plan.steps.entries()){const observed=trace.steps?.find(s=>s.index===index),receipt=result.executions?.find(r=>r.proposal_id===observed?.proposal_id),state=receipt?(receipt.status==='succeeded'?'committed':'cancelled'):observed?.status||'planned';const item=node('li');item.append(node('strong',tool[step.tool]||step.tool),node('p',step.purpose),node('small',status[state]||state));if(observed?.accessible_count!=null)item.append(node('p',observed.accessible_count+'개 원문에서 '+observed.result_count+'개 구간 조회'));if(observed?.question)item.append(node('p',observed.question));if(observed?.error)item.append(node('p',observed.error,'ai-error-message'));list.append(item);}work.append(list);}
   else work.append(node('p',plan?'모델이 추가 도구 실행을 요청하지 않았습니다.':'아직 확정된 행동이 없습니다.'));
@@ -69,7 +84,14 @@
   return {snapshot:valid?snapshot:null,input,intent:label(intents,output?.intent),action:label(actions,output?.action),stage:stages[snapshot?.stage||message.stage]||({pending:'응답 대기',success:'응답 완료',error:'처리 실패',cancelled:'수신 중단'}[message.status]||'확인할 수 없음'),status:message.status,original:message.submission?.text||'',history:input?.previous_user_questions||message.submission?.history||[]};
  }
  function render(doc,message,answerElement,enabled){
-  if(enabled!==true)return null;if(goalMode(message))return renderGoal(doc,message,answerElement);
+  if(enabled!==true)return null;
+  if(message.submission?.analysis_version==='v5'||message.result?.conversation_diagnostics?.version==='v5'){
+   const node=(tag,text)=>{const e=doc.createElement(tag);if(text!=null)e.textContent=text;return e;},d=message.result?.conversation_diagnostics;
+   const panel=node('details');panel.className='ai-response-inspection';panel.open=message.inspectionExpanded===true;panel.append(node('summary','V5 · 주제 맥락과 전체 문장 검토 · 테스트 전용'));
+   if(d){panel.append(node('p','선택한 주제: '+(d.context?.topics?.map(t=>t.title).join(', ')||'별도 주제 없음')),node('p','연결한 사용자 설명 '+(d.context?.selected_user_ids?.length||0)+'개 · 실제 사용 '+d.history_used+'문답'),node('p',d.review.note));const pre=node('pre');pre.tabIndex=0;pre.textContent=JSON.stringify(d,null,2);panel.append(pre);}else panel.append(node('p',message.error||'맥락 선택과 답변을 준비하고 있어요.'));
+   return panel;
+  }
+  if(goalMode(message))return renderGoal(doc,message,answerElement);
   const info=describe(message),s=info.snapshot;
   const node=(tag,text,cls)=>{const e=doc.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e;};
   const panel=node('details',null,'ai-response-inspection');panel.open=message.inspectionExpanded===true;

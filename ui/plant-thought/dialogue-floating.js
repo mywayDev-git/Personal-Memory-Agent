@@ -14,7 +14,9 @@
   const body=node('div',null,'dialogue-floating-body');panel.append(header,controls,body);
   const launcher=node('button',null,'dialogue-floating-launcher');launcher.id='dialogueMapToggle';launcher.type='button';launcher.setAttribute('aria-controls',panel.id);launcher.title='대화 지도';launcher.append(node('span','지도','dialogue-floating-icon'));host.append(panel,launcher);doc.body.append(host);
   const key='plant-thought-dialogue-floating-v1';let saved;try{saved=JSON.parse(win.sessionStorage.getItem(key)||'null');}catch{}
-  let open=saved?.open!==false,selection='latest',threadId=null,lastResult=null,signature='';
+  const compact=win.matchMedia('(max-width: 899px)');
+  let foldedFor=null;
+  let open=saved?.open??!compact.matches,selection='latest',threadId=null,lastResult=null,signature='';
   function save(){try{win.sessionStorage.setItem(key,JSON.stringify({open}));}catch{}}
   function render(force=false){
    const thread=win.previewThread?.();if(thread?.id!==threadId){threadId=thread?.id||null;selection='latest';force=true;}
@@ -28,9 +30,15 @@
    else body.append(node('p','V2로 대화하면 시간순 파트 요약, 현재 선택한 대상과 연결 원문을 여기서 확인할 수 있어요.','dialogue-floating-empty'));
    body.scrollTop=scroll;lastResult=message?.result;
   }
-  function sync(){host.hidden=doc.body.dataset.testMode!=='on'||!['home','chat','archive'].includes(doc.querySelector('.page.active')?.id);panel.hidden=host.hidden||!open;launcher.setAttribute('aria-expanded',String(!panel.hidden));launcher.setAttribute('aria-label',open?'대화 지도 패널 접기':'대화 지도 패널 열기');if(!host.hidden)render();win.PlantFloatingWindows?.schedule();}
+  function sync(){
+   const thread=win.previewThread?.(),last=thread?.messages?.at(-1);
+   if(compact.matches&&doc.querySelector('#chat.page.active')&&last?.result?.action_trace?.clarification?.options?.length){
+    if(foldedFor!==last.submission.request_id){open=false;foldedFor=last.submission.request_id;}
+   }else foldedFor=null;
+   host.hidden=doc.body.dataset.testMode!=='on'||!['home','chat','archive'].includes(doc.querySelector('.page.active')?.id);panel.hidden=host.hidden||!open;launcher.setAttribute('aria-expanded',String(!panel.hidden));launcher.setAttribute('aria-label',open?'대화 지도 패널 접기':'대화 지도 패널 열기');if(!host.hidden)render();win.PlantFloatingWindows?.schedule();}
   function setOpen(value){if(doc.body.dataset.testMode!=='on')return;open=value;sync();save();if(value){render(true);win.PlantFloatingWindows?.focus(panel.id);close.focus({preventScroll:true});}}
   launcher.addEventListener('click',()=>setOpen(!open));close.addEventListener('click',()=>{setOpen(false);launcher.focus({preventScroll:true});});select.addEventListener('change',()=>{selection=select.value;render(true);});
+  compact.addEventListener('change',sync);
   doc.addEventListener('plant:test-mode-changed',sync);
   win.PlantDialogueFloating={open(requestId){selection=requestId||'latest';setOpen(true);}};
   const draw=win.previewRenderMessages;win.previewRenderMessages=function(...args){const result=draw.apply(this,args);sync();return result;};

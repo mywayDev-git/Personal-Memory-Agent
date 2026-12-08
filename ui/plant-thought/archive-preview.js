@@ -54,7 +54,7 @@
   function showFullSource(id,context=null){
     const record=sourceMap.get(id);if(!record)return;detailRecordId=id;
     detailContext=context&&typeof context.threadId==='string'&&Array.isArray(context.citations)&&(!context.recordId||context.recordId===id)?{...context,recordId:id}:null;
-    openSource(id);el('detailTitle').textContent=record.title;el('detailBody').replaceChildren();
+    openSource(id);el('detailTitle').textContent=record.title;el('detailBody').classList.remove('keyword-highlight','keyword-original');el('detailBody').replaceChildren();
     if(window.PlantRecordMarkdown)window.PlantRecordMarkdown.render(el('detailBody'),record,detailContext?.citations||[]);
     else for(const part of window.PlantRecordEvidence.segments(record,detailContext?.citations||[])){
       if(part.highlighted){const mark=textNode('mark',part.text,'record-evidence-highlight');mark.tabIndex=-1;mark.setAttribute('aria-label','대화에서 참고한 구간');el('detailBody').append(mark);}else el('detailBody').append(document.createTextNode(part.text));
@@ -221,6 +221,28 @@
   window.PlantArchiveView={
     selectedId:()=>recordId,
     detailRecord:()=>sourceMap.get(detailRecordId)||null,
+    highlightKeyword(spans,index,scroll){
+      const record=sourceMap.get(detailRecordId),target=el('detailBody');
+      if(!record)return;
+      target.classList.remove('keyword-original');
+      const citations=spans.map(span=>({...span,source_id:record.id,revision:record.revision}));
+      const selected=citations.length>0;
+      target.classList.toggle('keyword-highlight',selected);
+      target.dataset.shade=String(index%4);
+      window.PlantRecordMarkdown.render(target,record,selected?citations:detailContext?.citations||[]);
+      if(selected){
+        // If Markdown syntax hides a source boundary, show exact ranges in the original text.
+        if(target.querySelector('.record-evidence-highlight:not(mark)')){
+          target.replaceChildren();
+          for(const part of window.PlantRecordEvidence.segments(record,citations)){
+            target.append(part.highlighted?textNode('mark',part.text,'record-evidence-highlight'):document.createTextNode(part.text));
+          }
+          target.classList.add('keyword-original');
+        }
+        for(const mark of target.querySelectorAll('mark.record-evidence-highlight'))mark.setAttribute('aria-label','키워드의 본문 근거');
+        if(scroll)target.querySelector('mark.record-evidence-highlight')?.scrollIntoView({block:'nearest'});
+      }
+    },
     showRecord:showFullSource,
     showRecordInCalendar(id){
       const record=sourceMap.get(id);if(!record)return;

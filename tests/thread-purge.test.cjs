@@ -106,3 +106,7 @@ test('direct purge keeps unrelated stored legacy content and records unchanged w
  const before=library.read(),notice=library.indexNotice(),purged=library.purgeThreads(before.revision,['target']);
  assert.equal(purged.revision,before.revision+1);assert.deepEqual(purged.threads,[before.threads[1]]);assert.deepEqual(purged.records,before.records);assert.deepEqual(library.indexNotice(),notice);
 });
+
+test('permanent deletion clears only the target V5 topic cache',t=>{
+ const {library}=store(t);library.save(0,()=>({threads:[chat('trash'),chat('active',false)]}));library.db.exec("CREATE TABLE conversation_topics_v5(thread TEXT,scope TEXT,state TEXT,PRIMARY KEY(thread,scope)); INSERT INTO conversation_topics_v5 VALUES('trash','personal:general','TRASH_CONTEXT'),('active','personal:general','KEEP_CONTEXT');");library.purgeThread(1,'trash');assert.equal(library.db.prepare('SELECT COUNT(*) n FROM conversation_topics_v5 WHERE thread=?').get('trash').n,0);assert.equal(library.db.prepare('SELECT state FROM conversation_topics_v5 WHERE thread=?').get('active').state,'KEEP_CONTEXT');
+});

@@ -90,7 +90,7 @@
     el('aiConnectionState').textContent=label;el('aiConnectionState').dataset.connected=String(ready&&!working&&!modelActionBusy&&!connectionChecking);
     el('aiConnectionModel').textContent=model?.name||'Qwen3.5 4B';
     el('aiConnectionChecked').textContent=connectionChecked?connectionChecked.toLocaleTimeString('ko-KR'):'아직 확인하지 않았어요';
-    el('aiConnectionNote').textContent=connectionError||(chatWorking()?'대화 생성 중입니다. 응답을 마친 뒤 모델을 제어할 수 있어요.':working?'다른 모델 작업을 마친 뒤 다시 시도해 주세요.':ready?'이 컴퓨터의 로컬 모델에 연결되어 있어요.':stopped?'모델이 꺼져 있어요. 다시 연결을 누르면 모델을 켭니다.':'다시 연결을 눌러 로컬 모델을 확인해 주세요.');
+    el('aiConnectionNote').textContent=connectionError||(modelActionBusy&&connectionDialog.dataset.action==='reconnect'?'답변 모델을 준비하고 있어요.':chatWorking()?'대화 생성 중입니다. 응답을 마친 뒤 모델을 제어할 수 있어요.':working?'다른 모델 작업을 마친 뒤 다시 시도해 주세요.':ready?'이 컴퓨터의 로컬 모델에 연결되어 있어요.':stopped?'모델이 꺼져 있어요. 다시 연결을 누르면 모델을 켭니다.':'다시 연결을 눌러 로컬 모델을 확인해 주세요.');
     const disabled=modelActionBusy||connectionChecking||working||chatWorking();el('aiReconnect').disabled=disabled;el('aiModelStop').disabled=disabled||!generation||!['ready','starting'].includes(generation.status);el('aiConnectionRefresh').disabled=modelActionBusy||connectionChecking;
     el('aiReconnect').textContent=modelActionBusy&&connectionDialog.dataset.action==='reconnect'?'연결 중…':'다시 연결';el('aiModelStop').textContent=modelActionBusy&&connectionDialog.dataset.action==='stop'?'끄는 중…':'모델 끄기';
     if(stopped&&!modelActionBusy&&!connectionChecking)connectionStatus('offline','AI 꺼짐','로컬 모델이 꺼져 있습니다. 연결 상태 창에서 다시 켤 수 있어요.');
@@ -108,17 +108,17 @@
     if(modelActionBusy||connectionChecking||chatWorking())return;
     modelActionBusy=true;connectionDialog.dataset.action=action;connectionError='';renderConnectionPanel();
     try{
-      const access=await modelApi('bootstrap');if(modelWorking(access)||chatWorking())throw Error('진행 중인 작업을 마친 뒤 다시 시도해 주세요.');
       if(action==='stop'){
+        const access=await modelApi('bootstrap');if(modelWorking(access)||chatWorking())throw Error('진행 중인 작업을 마친 뒤 다시 시도해 주세요.');
         await modelApi('runtime/stop',{},access.token);await refreshConnectionPanel();
         if(connectionSnapshot?.runtime?.states?.generation?.status!=='stopped')throw Error('모델 종료 상태를 확인하지 못했습니다. 상태를 새로고침해 주세요.');
       }else{
+        await bootstrap(true);
+        await operationRequest('reconnect',{});
         await refreshConnectionPanel();
         if(!ready){
-          if(modelWorking(connectionSnapshot))throw Error('다른 모델 작업을 마친 뒤 다시 시도해 주세요.');
-          await modelApi('runtime/start',{model:'qwen35-4b-q4',route:'R0-Full'},access.token);
           let connected=false;
-          for(let attempt=0;attempt<120;attempt++){
+          for(let attempt=0;attempt<210;attempt++){
             await new Promise(resolve=>setTimeout(resolve,1000));const snapshot=await modelApi('status');connectionSnapshot=snapshot;connectionChecked=new Date();renderConnectionPanel();
             if(snapshot.setup?.status==='ERROR'||snapshot.setup?.status==='CANCELLED')throw Error(snapshot.setup.error||'모델 연결이 중단됐습니다.');
             if(snapshot.runtime?.states?.generation?.status==='ready'&&!modelWorking(snapshot)){await refreshConnectionPanel();if(ready){connected=true;break;}}
@@ -225,12 +225,27 @@
       const details=node('details',null,'chat-recording-preview');details.append(node('summary','기록 초안 보완 · '+result.recording.date+' · 저장 전'));
       details.append(node('p','사용자가 표현한 경험과 느낌'));for(const text of result.recording.statements)details.append(node('blockquote',text));body.append(details);
     }
+    const menu=result.action_trace?.clarification;
+    if(menu?.options?.length){
+      const group=node('div',null,'chat-referent-options');group.setAttribute('role','group');group.setAttribute('aria-label','답변할 대상 선택');
+      const isCurrent=()=>!thread.deletedAt&&!message.archived&&!pending(thread)&&thread.messages.at(-1)===message&&(currentScope().collectionId||'samples')===menu.collection;
+      for(const choice of menu.options){
+        const b=node('button',null,'chat-context-choice');b.type='button';b.disabled=!isCurrent();
+        b.append(node('strong',choice.label),node('small',choice.quote));
+        b.onclick=()=>{if(isCurrent())submitContextChoice(thread,choice.label+' 기준으로 알려줘.',{version:result.analysis_version,answerChoice:{parent:result.request_id,key:choice.key}});};
+        group.append(b);
+      }
+      if(isCurrent()){
+        const manual=node('button','직접 입력','chat-context-choice');manual.type='button';manual.onclick=()=>el('chatInput').focus();group.append(manual);
+      }
+      answer.after(group);
+    }
     for(const choice of result.context_info?.choices||[]){const button=node('button',choice.label,'chat-context-choice');button.type='button';button.disabled=pending(thread);button.addEventListener('click',()=>submitContextChoice(thread,message.submission.text,choice.pending?{pendingTarget:choice.id}:{selection:choice.id}));body.append(button);}
   }
   previewRenderMessages=function(){
     const log=el('conversation'),thread=previewThread();log.replaceChildren();
     document.querySelector('.chat-ongoing-instructions')?.remove();
-    const mode=currentScope().collectionId||'samples',activeContext=['v2','v3'].includes(window.PlantChatVersion?.current())?thread?.mapContext?.flow:thread?.context,directives=['v2','v3'].includes(window.PlantChatVersion?.current())&&thread?.messages.findLast(m=>m.status==='success'&&m.result)?.result.action_trace?.version==='goal-actions-v1'?[]:activeContext?.directives?.filter(d=>d.scope===mode)||[];
+    const mode=currentScope().collectionId||'samples',activeContext=['v5','conversational_v1'].includes(window.PlantChatVersion?.current())?null:['v2','v3','v3.1','v3.2','v4-tone','v4'].includes(window.PlantChatVersion?.current())?thread?.mapContext?.flow:thread?.context,directives=['v2','v3','v3.1','v3.2','v4-tone','v4','conversational_v1','v5'].includes(window.PlantChatVersion?.current())&&thread?.messages.findLast(m=>m.status==='success'&&m.result)?.result.action_trace?.version==='goal-actions-v1'?[]:activeContext?.directives?.filter(d=>d.scope===mode)||[];
     if(directives.length){const strip=node('div',null,'chat-ongoing-instructions');strip.setAttribute('aria-label','이 대화의 지속 지시');
       for(const d of directives){const label=d.type==='record'?(d.value==='enabled'?'기록 초안 이어가기 켜짐':'기록 초안 이어가기 꺼짐'):(d.value==='brief'?'짧은 답변':'기본 답변 길이');strip.append(node('span',label));}
       strip.append(node('small','현재 대화에 적용'));document.querySelector('#chat .chat-input-area').prepend(strip);
@@ -242,7 +257,7 @@
       const card=node('article',null,'ai-response');card.setAttribute('aria-label','AI 응답');card.dataset.requestId=message.submission.request_id;
       const avatar=node('span','♧','ai-response-avatar');avatar.setAttribute('aria-hidden','true');
       const body=node('div',null,'ai-response-body'),header=node('div',null,'ai-response-header');
-      const brand=node('span','Plant Thought','ai-response-brand');header.append(brand,node('span',['v2','v3'].includes(message.submission.analysis_version)?(message.submission.analysis_version==='v3'?'V3 · 카테고리 대화':'V2 · 문맥 목표와 행동'):'V1','chat-version-label'));const searchInfo=window.PlantSearchModes.describe(message.submission,message.result,message.status),searchLabel=node('span',searchInfo.label,'chat-search-label');searchLabel.title=searchInfo.title;searchLabel.setAttribute('aria-label','기록 검색: '+searchInfo.label);header.append(searchLabel);body.append(header);card.append(avatar,body);
+      const displayedVersion=message.result?.analysis_version||message.submission.analysis_version;const brand=node('span','Plant Thought','ai-response-brand');header.append(brand,node('span',['v2','v3','v3.1','v3.2','v4-tone','v4','conversational_v1','v5'].includes(displayedVersion)?(displayedVersion==='v5'?'V5 · 대화 개선':displayedVersion==='conversational_v1'?'대화 개선 v1 · 이전':message.submission.analysis_version==='v4'?'V4 · 공감과 행동':message.submission.analysis_version==='v4-tone'?'V4 · 말투만':displayedVersion==='v3.2'?'V3.2 · 질문별 원문 선별':['v3','v3.1'].includes(displayedVersion)?'V3.1 · 카테고리 대화':'V2 · 문맥 목표와 행동'):'V1','chat-version-label'));const searchInfo=window.PlantSearchModes.describe(message.submission,message.result,message.status),searchLabel=node('span',searchInfo.label,'chat-search-label');searchLabel.title=searchInfo.title;searchLabel.setAttribute('aria-label','기록 검색: '+searchInfo.label);header.append(searchLabel);body.append(header);if(message.result?.conversation_diagnostics){const d=message.result.conversation_diagnostics,n=node('small',d.mode+' · '+d.presentation.tone+' · '+d.presentation.verbosity+' · '+d.presentation.language+' · 검토 '+d.review.status,'conversation-v1-diagnostic');n.title=d.review.note;body.append(n);}card.append(avatar,body);
       if(message.archived&&message.status!=='success'){body.append(node('p','가져온 대화의 중단된 요청입니다. 자동으로 재실행하지 않습니다.'),node('p',message.error||''));}
       else if(message.status==='pending'){card.setAttribute('role','status');const panel=node('details',null,'ai-progress ai-progress-live');panel.dataset.requestId=message.submission.request_id;panel.setAttribute('aria-label','답변 준비 과정');body.append(panel);renderProgress(panel,message,controllers.get(message.submission.request_id)||{});if(message.result?.action_trace?.version==='goal-actions-v1'){for(const p of state.recordActionProposals(message.result,message,thread))body.append(proposalCard(message.result,thread,message,p));}}
       else if(['error','cancelled'].includes(message.status)){
@@ -342,9 +357,9 @@
     const stopWatching=watchProgress(message,controller);
     try{
       await bootstrap();
-      if(['v2','v3'].includes(message.submission.analysis_version))await window.PlantLibraryPersistence?.flush();
+      if(['v2','v3','v3.1','v3.2','v4-tone','v4','conversational_v1','v5'].includes(message.submission.analysis_version))await window.PlantLibraryPersistence?.flush();
       if(thread.deletedAt||controller.signal.aborted)return;
-      const response=await fetch('/api/chat/respond',{method:'POST',headers:{'Content-Type':'application/json','X-Plant-Token':token},body:JSON.stringify(message.submission),signal:message.submission.search_mode&&message.submission.search_mode!=='legacy'?controller.signal:AbortSignal.any([AbortSignal.timeout(570000),controller.signal])});
+      const response=await fetch('/api/chat/respond',{method:'POST',headers:{'Content-Type':'application/json','X-Plant-Token':token},body:JSON.stringify(message.submission),signal:['v5','conversational_v1'].includes(message.submission.analysis_version)?AbortSignal.any([AbortSignal.timeout(305000),controller.signal]):message.submission.search_mode&&message.submission.search_mode!=='legacy'?controller.signal:AbortSignal.any([AbortSignal.timeout(570000),controller.signal])});
       let result;try{result=await response.json();}catch{throw Object.assign(Error('AI 응답을 읽지 못했습니다.'),{stage:'validation'});}
       if(thread.deletedAt||controller.signal.aborted)return;
       if(!response.ok){if(response.status===403){token=null;bootstrapPromise=null;}throw Object.assign(Error(result.error||'AI 요청에 실패했습니다.'),{stage:result.stage||'connection',inspection:result.inspection});}
@@ -360,7 +375,7 @@
     if(modelActionBusy){previewToast('모델 연결 작업을 마친 뒤 질문을 보내 주세요.');return;}
     const input=el('chatInput');if(!input.value.trim()||pending(previewThread()))return;
     if(!previewThread())newChat();const thread=previewThread();thread.draft=input.value;
-    const scope=currentScope();if(!['v2','v3'].includes(window.PlantChatVersion?.current())&&scope?.collectionId!=='personal'&&!scope?.questionId){previewToast('플로팅에서 질문 사례를 먼저 선택해 주세요.');return;}
+    const scope=currentScope();if(!['v2','v3','v3.1','v3.2','v4-tone','v4','conversational_v1','v5'].includes(window.PlantChatVersion?.current())&&scope?.collectionId!=='personal'&&!scope?.questionId){previewToast('플로팅에서 질문 사례를 먼저 선택해 주세요.');return;}
     const submission=state.submission(thread,scope,{inspect:window.PlantTestMode?.enabled===true}),message={kind:'assistant',status:'pending',submission,createdAt:new Date().toISOString()};
     thread.messages.push({kind:'user',text:submission.text,requestId:submission.request_id,createdAt:new Date().toISOString()},message);if(!thread.titleEdited)thread.title=submission.text.trim().slice(0,28);
     // Consume only the accepted submission; response completion never edits the next draft.

@@ -26,9 +26,10 @@ function evidence(source,quote,start){
   }
   return {source:source.id,revision:source.revision,start,end:start+quote.length,quote};
 }
-function personal(records){
-  const {view,node,edge}=builder('personal'),events=[];
-  for(const r of records.filter(r=>!r.deleted_at && !r.synthetic)){
+const occurrences=require('./event-occurrences.cjs');
+function personal(records,collection='personal'){
+  const {view,node,edge}=builder(collection),events=[];
+  for(const r of records.filter(r=>!r.deleted_at && (collection==='samples'||!r.synthetic))){
     const src=view.sources[r.id]={id:r.id,title:r.title,revision:r.revision,text:r.body,recorded:r.created_at};
     const seen=new Map();
     for(const match of r.body.matchAll(/[^\n.!?。！？]+(?:[.!?。！？]+|$)?/gu)){
@@ -36,27 +37,23 @@ function personal(records){
       const start=match.index+match[0].indexOf(quote),p=evidence(src,quote,start);
       const occurrence=seen.get(quote)||0;seen.set(quote,occurrence+1);
       const id='e-'+key(r.id,quote,occurrence);
-      const eventLike=/회의|논의|수정|발표|여행|만났|참석|시연|방문|다녀|재검토|운동/.test(quote);
+      const signals=occurrences.describe(quote,r,start);
+      const eventLike=signals.topics.length||signals.ids.length||/회의|논의|수정|발표|여행|만났|참석|시연|방문|다녀|재검토|운동/.test(quote);
       const title=quote.length>56?quote.slice(0,55)+'…':quote;
       const explicit=quote.match(/(?:^|[^0-9])(20\d{2})[년./-]\s*(\d{1,2})[월./-]\s*(\d{1,2})(?:일|\b)/);
       const stamp=explicit && [explicit[1],explicit[2].padStart(2,'0'),explicit[3].padStart(2,'0')].join('-');
       const date=stamp && Number.isFinite(Date.parse(stamp)) && new Date(stamp).toISOString().startsWith(stamp)?stamp:'';
-      const event=node(id,eventLike?'event':'claim',title,{proof:[p],date,dateKind:'사건일',recorded:r.date||r.created_at});
+      const event=node(id,eventLike?'event':'claim',title,{proof:[p],date:signals.eventDate?.length===10?signals.eventDate:date,dateKind:'사건일',recorded:r.date||r.created_at});
       const claim=node('c-'+key(id),'statement','원문 진술',{proof:[p]});
       edge(id,claim.id,'진술 출처','원문 명시',[p],'기록의 해당 문장에서 가져온 진술입니다.');
       const projects=[...quote.matchAll(/(?:[A-Za-z0-9가-힣_-]+\s*프로젝트|캡스톤)/g)].map(m=>m[0].trim());
       for(const name of projects){const project=node('project-'+key(name),'project',name);edge(id,project.id,'프로젝트 언급','원문 명시',[p],'원문에 같은 프로젝트 명칭이 있습니다.');}
       const person=quote.match(/(?:담당(?:자|은|는|이|가)?\s*[:：]?\s*)([가-힣]{2,4}?)(?:이고|이며|이야|입니다|[,.\s]|$)/)||quote.match(/(?:^|\s)([가-힣]{2,3})(?:와|과)\s/);
       if(person){const n=node('person-'+key(id,person[1]),'person',person[1]);edge(id,n.id,'인물 언급','원문 명시',[p],'이 문장에 등장하는 이름입니다. 동명이인을 자동 병합하지 않습니다.');}
-      events.push({event,quote,projects,p});
+      events.push({event,p,signals,owner:r.owner_id||''});
     }
   }
-  for(const row of events){
-    const ref=row.quote.match(/(\d{1,2})일\s*(?:논의|회의|검토)(?:를|을)?\s*(?:바탕으로|이어서|토대로)/);
-    if(!ref)continue;
-    const same=events.filter(x=>x!==row && x.projects.some(p=>row.projects.includes(p)) && new RegExp('(?:^|[^0-9])'+ref[1]+'일\\s').test(x.quote) && !/(바탕으로|토대로|이어서)/.test(x.quote));
-    if(same.length===1)edge(same[0].event.id,row.event.id,'후속 작업','규칙 추정',[same[0].p,row.p],'같은 프로젝트와 이전 논의 날짜를 명시한 표현입니다.',true);
-  }
+  occurrences.connections(events,edge);
   return view;
 }
 function laboratory(raw,namespace){
@@ -87,14 +84,25 @@ function api(library,root){
  const db=library.db,token=randomBytes(24).toString('hex');
  db.exec('CREATE TABLE IF NOT EXISTS graph_reviews(seq INTEGER PRIMARY KEY, edge TEXT NOT NULL, identity TEXT NOT NULL, status TEXT NOT NULL, label TEXT NOT NULL, at TEXT NOT NULL); CREATE INDEX IF NOT EXISTS graph_review_edge ON graph_reviews(edge,seq)');
  async function current(mode,scope){
-   if(mode==='personal')return {view:personal(library.read().records),scopes:[]};
+   if(mode==='samples')return {view:personal(require('./library.cjs').sampleRecords(root,true),'samples'),scopes:[]};
+   if(mode==='personal'){
+     const records=library.read().records.map(r=>({...r}));
+     if(db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='keyword_mentions'").get()){
+       const byId=new Map(records.map(r=>[r.id,r]));
+       for(const r of records)r.keywords=[];
+       for(const k of db.prepare("SELECT record_id,label,kind,spans FROM keyword_mentions WHERE kind IN ('활동','프로젝트','조직','장소')").iterate()){
+         byId.get(k.record_id)?.keywords.push({label:k.label,kind:k.kind,spans:JSON.parse(k.spans)});
+       }
+     }
+     return {view:personal(records),scopes:[]};
+   }
    const data=await graphData(root),s=data.views.find(v=>v.id===scope)||data.views[0];
    return {view:s?laboratory(s,data.dataset):makeView(),scopes:data.views.map(v=>({id:v.id,label:v.context})),scope:s?.id};
  }
  return async(req,res,url)=>{
    const json=(code,body)=>{res.writeHead(code,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});res.end(JSON.stringify(body));};
    const mode=url.searchParams.get('mode')||'personal';
-   if(!['personal','lab'].includes(mode))return json(400,{error:'자료함을 확인하세요.'});
+   if(!['personal','samples','lab'].includes(mode))return json(400,{error:'자료함을 확인하세요.'});
    const result=await current(mode,url.searchParams.get('scope'));
    const rows=db.prepare('SELECT * FROM graph_reviews WHERE edge=? ORDER BY seq');
    if(req.method==='GET'){
